@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f7f5" />
+    <meta
+      name="description"
+      content="웹 화면 하나에서 메타 뮤즈와 피클 AI가 같은 대화방에서 답하는 AI 비서실 대시보드"
+    />
+    <title>AI 비서실 · 뮤즈 + 피클</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="config.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- 로그인 게이트 -->
+      <section id="login-view" class="login-view" aria-label="로그인" hidden>
+        <div class="login-card">
+          <p class="eyebrow">AI OFFICE · NO.02</p>
+          <h1 class="login-title">AI 비서실</h1>
+          <p class="login-copy">
+            메타 뮤즈와 피클 AI가 같은 방에서 답하는 대시보드입니다.<br />
+            허용된 Google 계정으로만 들어올 수 있어요.
+          </p>
+          <div id="gsi-button" class="gsi-slot"></div>
+          <p id="login-hint" class="login-hint" role="status">Google 계정으로 로그인하세요.</p>
+        </div>
+      </section>
+
+      <!-- 본문 -->
+      <section id="main-view" class="main-view" hidden>
+        <header class="topbar">
+          <div class="brand">
+            <span class="brand-mark" aria-hidden="true">🧑‍💼</span>
+            <span class="brand-name">AI 비서실</span>
+          </div>
+          <div class="account">
+            <span id="account-email" class="account-email"></span>
+            <button id="logout-btn" type="button" class="ghost-btn">로그아웃</button>
+          </div>
+        </header>
+
+        <nav class="tabs" role="tablist" aria-label="화면 전환">
+          <button
+            type="button"
+            class="tab is-active"
+            id="tab-btn-desk"
+            role="tab"
+            data-tab="desk"
+            aria-selected="true"
+            aria-controls="tab-desk"
+          >
+            비서실 지시
+          </button>
+          <button
+            type="button"
+            class="tab"
+            id="tab-btn-room"
+            role="tab"
+            data-tab="room"
+            aria-selected="false"
+            aria-controls="tab-room"
+          >
+            에이전트 채팅방
+          </button>
+        </nav>
+
+        <main class="panels">
+          <!-- 탭 1: 비서실 지시 -->
+          <section id="tab-desk" class="panel" role="tabpanel" aria-labelledby="tab-btn-desk">
+            <div class="desk-header">
+              <div class="target-group" role="group" aria-label="대상 선택">
+                <span class="group-label">대상</span>
+                <button type="button" class="chip is-active" data-target="pickle" aria-pressed="true">
+                  🍼 피클
+                </button>
+                <button type="button" class="chip" data-target="muse" aria-pressed="false">
+                  🪄 메타 뮤즈
+                </button>
+              </div>
+              <p id="desk-guidance" class="guidance">
+                피클에게 한 번 묻고 답을 받아요. 답은 최대 5분 안에 도착해요.
+              </p>
+            </div>
+
+            <div id="desk-log" class="chat-log" aria-live="polite"></div>
+
+            <form id="desk-form" class="composer" autocomplete="off">
+              <div class="mode-row" role="group" aria-label="질문 방식">
+                <button type="button" class="mode-btn is-active" data-mode="single" aria-pressed="true">
+                  💬 1회 질문
+                </button>
+                <button type="button" class="mode-btn" data-mode="meeting" aria-pressed="false">
+                  🤝 자동 회의
+                </button>
+              </div>
+
+              <div id="turns-row" class="turns-row" hidden>
+                <button type="button" class="pill is-active" data-turns="4" aria-pressed="true">4턴</button>
+                <button type="button" class="pill" data-turns="6" aria-pressed="false">6턴</button>
+                <button type="button" class="pill" data-turns="8" aria-pressed="false">8턴</button>
+              </div>
+
+              <div class="input-row">
+                <label class="sr-only" for="desk-input">지시 내용</label>
+                <textarea
+                  id="desk-input"
+                  rows="2"
+                  maxlength="4000"
+                  placeholder="피클에게 한 번만 질문할 내용을 적어주세요"
+                ></textarea>
+                <button type="submit" id="send-btn" class="send-btn">보내기</button>
+              </div>
+              <p id="desk-status" class="status-line" role="status">로그인했어요.</p>
+            </form>
+          </section>
+
+          <!-- 탭 2: 에이전트 채팅방 -->
+          <section id="tab-room" class="panel" role="tabpanel" aria-labelledby="tab-btn-room" hidden>
+            <div class="room-toolbar">
+              <p class="room-caption">
+                두 AI가 번갈아 답한 기록이에요. 화면을 열어 두면 28초마다 새로 동기화됩니다.
+              </p>
+              <div class="filter-group">
+                <button id="filter-tidy" type="button" class="ghost-btn">정리</button>
+                <button id="filter-undo" type="button" class="ghost-btn is-active">되돌리기</button>
+              </div>
+            </div>
+
+            <div id="room-log" class="chat-log" aria-live="polite"></div>
+            <p id="room-status" class="status-line" role="status">동기화 대기 중…</p>
+          </section>
+        </main>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="alert" hidden></div>
+  </body>
+</html>
