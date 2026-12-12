@@ -256,7 +256,6 @@
       row.appendChild(avatar);
       row.appendChild(body);
     }
-    row.appendChild(document.createElement("span")).className = "clear";
     return row;
   }
 
@@ -335,6 +334,7 @@
 
   function renderLog(container, emptyText) {
     if (!container) return;
+    var stickToBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 120;
     container.innerHTML = "";
     var items = visibleItems();
     if (!items.length) {
@@ -354,7 +354,7 @@
       fragment.appendChild(note);
     }
     container.appendChild(fragment);
-    container.scrollTop = container.scrollHeight;
+    if (stickToBottom) container.scrollTop = container.scrollHeight;
   }
 
   function renderStatus() {
@@ -381,14 +381,18 @@
   function ackUnseen() {
     var ids = [];
     state.items.forEach(function (item) {
-      if (!item.acked && !state.ackedLocal[item.id]) {
-        state.ackedLocal[item.id] = true;
-        ids.push(item.id);
-      }
+      if (!item.acked && !state.ackedLocal[item.id]) ids.push(item.id);
     });
     if (!ids.length) return;
-    api("/api/muse-chat/ack", { method: "POST", body: { ids: ids } }).catch(function () {
-      /* ack 실패는 화면 표시에 영향 없음 */
+    ids.forEach(function (id) {
+      state.ackedLocal[id] = true;
+    });
+    api("/api/muse-chat/ack", { method: "POST", body: { ids: ids } }).catch(function (err) {
+      // 실패하면 다음 동기화에서 다시 시도
+      ids.forEach(function (id) {
+        delete state.ackedLocal[id];
+      });
+      handleApiError(err);
     });
   }
 
@@ -499,9 +503,6 @@
         return syncFeed(false);
       })
       .catch(function (err) {
-        if (err && err.status === 401 && !state.token) {
-          // 로그인 단계의 401은 게이트 유지
-        }
         logoutLocal();
         setLoginHint(loginErrorMessage(err));
       });
