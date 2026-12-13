@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="styles.css?v=20261213-liquid" />
     <script src="config.js"></script>
     <script src="app.js" defer></script>
+    <script src="refraction.js" defer></script>
   </head>
   <body>
     <div class="app-shell">
@@ -71,7 +72,7 @@
 
       <!-- 본문 -->
       <section id="main-view" class="main-view" hidden>
-        <header class="topbar">
+        <header class="topbar" data-refract="0.9" data-refract-blur="10">
           <div class="brand">
             <span class="brand-mark" aria-hidden="true">🧑‍💼</span>
             <span class="brand-name">AI 비서실</span>
@@ -135,7 +136,7 @@
                 <button type="button" class="pill" data-turns="8" aria-pressed="false">8턴</button>
               </div>
 
-              <div class="input-row">
+              <div class="input-row" data-refract="1" data-refract-blur="8">
                 <label class="sr-only" for="desk-input">지시 내용</label>
                 <textarea
                   id="desk-input"
