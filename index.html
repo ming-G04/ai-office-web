@@ -9,7 +9,7 @@
       content="웹 화면 하나에서 메타 뮤즈와 피클 AI가 같은 대화방에서 답하는 AI 비서실 대시보드"
     />
     <title>AI 비서실 · 뮤즈 + 피클</title>
-    <link rel="stylesheet" href="styles.css?v=20261213-liquid" />
+    <link rel="stylesheet" href="styles.css?v=20261213-float" />
     <script src="config.js"></script>
     <script src="app.js" defer></script>
     <script src="refraction.js" defer></script>
@@ -72,7 +72,7 @@
 
       <!-- 본문 -->
       <section id="main-view" class="main-view" hidden>
-        <header class="topbar" data-refract="0.9" data-refract-blur="10">
+        <header class="topbar" data-refract="1.5" data-refract-blur="4" data-refract-bezel="20">
           <div class="brand">
             <span class="brand-mark" aria-hidden="true">🧑‍💼</span>
             <span class="brand-name">AI 비서실</span>
@@ -120,7 +120,7 @@
 
             <div id="desk-log" class="chat-log" aria-live="polite"></div>
 
-            <form id="desk-form" class="composer" autocomplete="off">
+            <form id="desk-form" class="composer" autocomplete="off" data-refract="1.5" data-refract-blur="4" data-refract-bezel="22">
               <div class="mode-row" role="group" aria-label="질문 방식">
                 <button type="button" class="mode-btn is-active" data-mode="single" aria-pressed="true">
                   💬 1회 질문
@@ -136,7 +136,7 @@
                 <button type="button" class="pill" data-turns="8" aria-pressed="false">8턴</button>
               </div>
 
-              <div class="input-row" data-refract="1" data-refract-blur="8">
+              <div class="input-row">
                 <label class="sr-only" for="desk-input">지시 내용</label>
                 <textarea
                   id="desk-input"
