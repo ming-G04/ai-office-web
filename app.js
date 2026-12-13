@@ -1337,14 +1337,9 @@
 
     var call = detectCall(raw);
     var text = raw;
-    if (call && call.leading) {
-      // 앞에서 부른 이름은 메시지에서 빼고 보냅니다. ("피클아 …" → "…")
+    if (call && call.leading && call.rest) {
+      // 앞에서 부른 이름은 메시지에서 빼고 보냅니다. ("피클아 …" → "…", 이름만 단독이면 그대로 전송)
       text = call.rest;
-      if (!text) {
-        setStatus("desk", "부른 이름 뒤에 보낼 내용을 함께 적어 주세요.");
-        if (el.deskInput) el.deskInput.focus();
-        return;
-      }
     }
 
     if (state.mode === "meeting") {
