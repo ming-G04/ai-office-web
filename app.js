@@ -667,7 +667,11 @@
 
   function renderLog(container, emptyText) {
     if (!container) return;
-    var stickToBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 120;
+    // 다시 그려도 읽던 자리를 지키도록 스크롤 위치를 기억합니다.
+    // 바닥 근처였을 때만 따라 내려가고, 위로 올려 읽는 중이면 그 자리에 그대로 둡니다.
+    var prevTop = container.scrollTop;
+    var distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+    var stickToBottom = distanceFromBottom < 120;
     container.innerHTML = "";
     var blocks = visibleBlocks();
     if (!blocks.length) {
@@ -687,7 +691,13 @@
       fragment.appendChild(note);
     }
     container.appendChild(fragment);
-    if (stickToBottom) container.scrollTop = container.scrollHeight;
+    if (stickToBottom) {
+      container.scrollTop = container.scrollHeight;
+    } else {
+      // 새 메시지는 아래에만 붙으므로 같은 scrollTop이면 보던 대화가 그대로 눈에 남습니다.
+      var maxTop = Math.max(0, container.scrollHeight - container.clientHeight);
+      container.scrollTop = Math.max(0, Math.min(maxTop, prevTop));
+    }
   }
 
   function renderStatus() {

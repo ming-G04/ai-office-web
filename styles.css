@@ -466,7 +466,11 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  scroll-behavior: smooth;
+  /* 읽던 자리를 스크립트가 직접 잡으므로 브라우저 앵커링·부드러운 스크롤은 끕니다.
+     (부드러운 스크롤이 켜져 있으면 다시 그릴 때 위치가 늦게 잡혀 위로 올린 기록이 밀립니다) */
+  scroll-behavior: auto;
+  overflow-anchor: none;
+  -webkit-overflow-scrolling: touch;
 }
 
 .empty-state {

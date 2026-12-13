@@ -202,10 +202,10 @@ const groupIds = (list) => list.map((b) => b.group_id || null);
     check("1) 중간 '얘들아' 인식 + 본문 유지", shape(r.calls).length, 2);
     check("1) 중간 '얘들아' 본문 유지", shape(r.calls)[0][1], "이거 봐줘 얘들아");
 
-    // 호칭만 있고 내용 없음
+    // 호칭만 있고 내용 없음 — 7d254ef 이후로는 부른 이름을 그대로 보냅니다(그 AI를 그냥 부르는 용도)
     r = await submit(app, "피클아");
-    check("1) 호칭만 → 전송 안 함", r.calls.length, 0);
-    check("1) 호칭만 → 안내", /부른 이름 뒤에/.test(r.status), true);
+    check("1) 호칭만 → 그대로 전송", r.calls.length, 1);
+    check("1) 호칭만 → 본문도 호칭 그대로", shape(r.calls), [["pickle", "피클아", 1]]);
 
     // 자동 회의는 한 건(묶음 아님)
     click(app, "desk-form");
