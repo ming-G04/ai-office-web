@@ -1303,3 +1303,6 @@ button:active { transform: scale(0.96); opacity: 0.88; }
     -webkit-backdrop-filter: none;
   }
 }
+
+/* 굴절 활성 시 틴트 낮춤 (refraction.js가 .is-refracting 부여) */
+.topbar.is-refracting, .input-row.is-refracting { background: rgba(252, 252, 254, 0.45); }
