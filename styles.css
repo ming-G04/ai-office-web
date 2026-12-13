@@ -1324,3 +1324,24 @@ button:active { transform: scale(0.96); opacity: 0.88; }
   box-shadow: var(--glass-rim), 0 16px 40px rgba(70,85,120,0.16);
 }
 .chat-log { padding: 16px 4px; }
+
+/* ===== 맑고 투명한 무채색 유리 (2026-12-13, Figma 목업 기준) ===== */
+body {
+  background:
+    radial-gradient(560px 560px at 8% 12%, rgba(205,212,226,0.55), transparent 62%),
+    radial-gradient(560px 560px at 96% 38%, rgba(212,217,228,0.5), transparent 62%),
+    radial-gradient(520px 520px at 18% 88%, rgba(208,214,224,0.45), transparent 62%),
+    linear-gradient(180deg, #fbfbfc 0%, #f2f2f5 52%, #e2e5ec 100%);
+}
+.bubble {
+  background: rgba(255,255,255,0.72);
+  border: 1px solid rgba(255,255,255,0.9);
+  backdrop-filter: saturate(160%) blur(20px);
+  -webkit-backdrop-filter: saturate(160%) blur(20px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 10px 26px rgba(80,90,115,0.10);
+  color: #1d1d1f;
+}
+.who-pickle .bubble, .who-muse .bubble { background: rgba(255,255,255,0.72); color: #1d1d1f; }
+.is-me .bubble { background: #2c2c30; color: #fff; border-color: rgba(255,255,255,0.25); }
+.send-btn, .key-submit { background: #2c2c30; box-shadow: 0 8px 20px rgba(30,32,40,0.28), inset 0 1px 0 rgba(255,255,255,0.35); }
+.brand-mark { background: #2c2c30 !important; color: #fff !important; }
