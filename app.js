@@ -1623,7 +1623,13 @@
     if (menuRefresh) menuRefresh.addEventListener("click", function () { window.location.reload(); });
     var menuNewWindow = $("menu-new-window");
     if (menuNewWindow) menuNewWindow.addEventListener("click", function () { window.open(window.location.href, "_blank"); });
-    if (el.settingsOpen) el.settingsOpen.addEventListener("click", function () { if (topMenu) topMenu.hidden = true; openSettings(); });
+    if (el.settingsOpen) el.settingsOpen.addEventListener("click", openSettings);
+    window.addEventListener("message", function (event) {
+      var data = event.data || {};
+      if (data.type !== "ai-office-menu") return;
+      if (data.action === "settings") openSettings();
+      if (data.action === "logout" && el.logoutBtn) el.logoutBtn.click();
+    });
     if (el.settingsForm) el.settingsForm.addEventListener("submit", handleSettingsSave);
     if (el.settingsClose) el.settingsClose.addEventListener("click", closeSettings);
     if (el.settingsReset) el.settingsReset.addEventListener("click", handleSettingsReset);
