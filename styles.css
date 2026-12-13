@@ -1181,122 +1181,125 @@ textarea {
   }
 }
 
-/* ===== Glassmorphism 맑은 유리 + iPhone UI (2026-12-13) =====
-   참고: miketromba/css.glass, nikdelvin/liquid-glass (iOS 26 Liquid Glass)
-   핵심: 거의 투명한 채움 + 밝은 유리 테두리 + 위쪽 하이라이트/아래쪽 안쪽 그림자 */
+/* ===== Apple Liquid Glass (2026-12-13) =====
+   xenitV1/liquid-glass-skill 방식: 유리는 크롬(상단바·탭·입력창)에만,
+   콘텐츠(말풍선·카드)는 불투명. 유리 = 틴트 + saturate(180%) blur(28px) + 림 하이라이트 */
 :root {
-  --bg: #e8ebf1;
-  --bg-soft: #dde2ea;
-  --surface: rgba(255, 255, 255, 0.22);
-  --line: rgba(255, 255, 255, 0.65);
-  --text: #1c1c1e;
-  --text-soft: rgba(44, 48, 60, 0.72);
-  --text-faint: rgba(44, 48, 60, 0.45);
-  --me: #0a84ff;
+  --bg: #f2f2f7;
+  --bg-soft: #e9e9ef;
+  --surface: #ffffff;
+  --line: rgba(60, 60, 67, 0.13);
+  --text: #1d1d1f;
+  --text-soft: #6e6e73;
+  --text-faint: #8e8e93;
+  --me: #0088ff;
   --me-ink: #ffffff;
-  --pickle: rgba(48, 209, 88, 0.18);
+  --pickle: #e3f6e9;
   --pickle-ink: #14532d;
-  --muse: rgba(191, 90, 242, 0.16);
+  --muse: #f3e8fb;
   --muse-ink: #4a1d6b;
-  --accent: #007aff;
-  --radius-lg: 32px;
-  --radius-md: 22px;
-  --glass: linear-gradient(160deg, rgba(255,255,255,0.38) 0%, rgba(255,255,255,0.14) 42%, rgba(255,255,255,0.05) 70%, rgba(255,255,255,0.22) 100%);
-  --glass-edge: inset 0 1px 0 rgba(255,255,255,0.95), inset 0 -1px 0 rgba(255,255,255,0.35),
-    inset 1px 0 0 rgba(255,255,255,0.45), inset -1px 0 0 rgba(255,255,255,0.25),
-    inset 0 12px 24px rgba(255,255,255,0.18), inset 0 -14px 24px rgba(120,135,165,0.14);
-  --glass-shadow: 0 18px 40px rgba(70, 85, 120, 0.16), 0 4px 12px rgba(70, 85, 120, 0.10);
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+  --accent: #0088ff;
+  --radius-lg: 22px;
+  --radius-md: 18px;
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.05), 0 6px 20px rgba(0,0,0,0.045);
+  --shadow-soft: 0 8px 26px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06);
+  --glass: rgba(252, 252, 254, 0.72);
+  --glass-rim: inset 0 1px 0 rgba(255,255,255,0.9), inset 0 -1px 0 rgba(255,255,255,0.35),
+    inset 1px 0 0 rgba(255,255,255,0.45), inset -1px 0 0 rgba(255,255,255,0.2);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
     "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
 }
 body {
   background:
-    radial-gradient(1000px 620px at 50% -12%, rgba(255,255,255,0.95), transparent 62%),
-    radial-gradient(760px 520px at 8% 18%, rgba(198,212,238,0.55), transparent 58%),
-    radial-gradient(760px 520px at 95% 30%, rgba(214,226,240,0.5), transparent 58%),
-    linear-gradient(180deg, #f2f4f8 0%, #e6eaf1 52%, #d9dfe9 100%);
-  letter-spacing: -0.01em;
+    radial-gradient(1000px 620px at 50% -12%, rgba(255,255,255,0.9), transparent 62%),
+    radial-gradient(760px 520px at 6% 16%, rgba(205,220,245,0.45), transparent 58%),
+    radial-gradient(760px 520px at 96% 28%, rgba(225,215,245,0.4), transparent 58%),
+    linear-gradient(180deg, #f7f7fa 0%, var(--bg) 52%, var(--bg-soft) 100%);
+  letter-spacing: -0.012em;
 }
+/* 크롬 레이어만 유리 */
 .topbar, .desk-header, .room-toolbar, .composer {
   background: var(--glass);
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  border-color: rgba(255,255,255,0.6);
-  box-shadow: var(--glass-edge);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  border-color: rgba(0,0,0,0.06);
+  box-shadow: var(--glass-rim);
 }
-.login-card, .panel, .settings-card, .empty-state {
-  background: var(--glass);
-  backdrop-filter: blur(16px) saturate(175%);
-  -webkit-backdrop-filter: blur(16px) saturate(175%);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--glass-shadow), var(--glass-edge);
-}
-.login-title { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; }
-.brand-name { font-weight: 700; letter-spacing: -0.02em; }
-.bubble {
-  background: var(--glass);
-  border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.68);
-  box-shadow: 0 10px 24px rgba(70,85,120,0.13), var(--glass-edge);
-  backdrop-filter: blur(12px) saturate(170%);
-  -webkit-backdrop-filter: blur(12px) saturate(170%);
-}
-.is-me .bubble { background: linear-gradient(160deg, rgba(90,180,255,0.92), rgba(10,132,255,0.88)); color: #fff; border-color: rgba(255,255,255,0.55); border-bottom-right-radius: 7px; }
-.who-pickle .bubble { background: linear-gradient(160deg, rgba(255,255,255,0.4), rgba(48,209,88,0.18)); color: var(--pickle-ink); border-bottom-left-radius: 7px; }
-.who-muse .bubble { background: linear-gradient(160deg, rgba(255,255,255,0.4), rgba(191,90,242,0.16)); color: var(--muse-ink); border-bottom-left-radius: 7px; }
 .tabs, .filter-group, .mode-row, .target-group {
-  background: var(--glass);
-  border: 1px solid rgba(255, 255, 255, 0.65);
+  background: rgba(120, 120, 128, 0.12);
+  border: none;
   border-radius: 999px;
   padding: 3px;
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  box-shadow: var(--glass-edge), 0 8px 20px rgba(70,85,120,0.10);
 }
 .tab, .chip, .mode-btn, .pill, .route-chip { border-radius: 999px; }
 .tab[aria-selected="true"], .chip[aria-pressed="true"], .mode-btn[aria-pressed="true"] {
-  background: linear-gradient(160deg, rgba(255,255,255,0.95), rgba(255,255,255,0.72));
-  color: #1c1c1e;
-  box-shadow: 0 3px 12px rgba(70,85,120,0.16), inset 0 1px 0 #fff;
+  background: #ffffff;
+  color: #1d1d1f;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12), inset 0 1px 0 #fff;
 }
 .input-row, .key-input {
   background: var(--glass);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(0,0,0,0.06);
   border-radius: 999px;
-  backdrop-filter: blur(14px) saturate(170%);
-  -webkit-backdrop-filter: blur(14px) saturate(170%);
-  box-shadow: var(--glass-edge), 0 10px 24px rgba(70,85,120,0.10);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  box-shadow: var(--glass-rim), var(--shadow-soft);
 }
 .input-row textarea, .key-input { color: var(--text); }
 .input-row textarea::placeholder, .key-input::placeholder { color: var(--text-faint); }
-.send-btn, .key-submit {
-  background: linear-gradient(160deg, rgba(90,180,255,0.95), rgba(0,122,255,0.9));
-  color: #fff;
-  border: 1px solid rgba(255,255,255,0.55);
-  border-radius: 999px;
-  font-weight: 600;
-  box-shadow: 0 10px 24px rgba(0, 122, 255, 0.30), inset 0 1px 0 rgba(255,255,255,0.65);
-}
 .ghost-btn, .icon-only {
   background: var(--glass);
-  border: 1px solid rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(0,0,0,0.05);
   border-radius: 999px;
   color: var(--text);
-  backdrop-filter: blur(12px) saturate(170%);
-  -webkit-backdrop-filter: blur(12px) saturate(170%);
-  box-shadow: var(--glass-edge), 0 6px 16px rgba(70,85,120,0.10);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  box-shadow: var(--glass-rim), 0 4px 14px rgba(0,0,0,0.07);
 }
-button { transition: transform 0.12s ease, opacity 0.12s ease; }
-button:active { transform: scale(0.96); opacity: 0.88; }
-.avatar { border-radius: 50%; border: 1px solid rgba(255,255,255,0.7); box-shadow: inset 0 1px 0 rgba(255,255,255,0.7), 0 6px 16px rgba(70,85,120,0.16); }
 .toast {
   background: var(--glass);
   color: var(--text);
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(0,0,0,0.05);
   border-radius: 999px;
-  backdrop-filter: blur(16px) saturate(175%);
-  -webkit-backdrop-filter: blur(16px) saturate(175%);
-  box-shadow: var(--glass-shadow), var(--glass-edge);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+  box-shadow: var(--glass-rim), var(--shadow-soft);
 }
+/* 콘텐츠 레이어는 불투명 */
+.login-card, .panel, .settings-card, .empty-state {
+  background: #ffffff;
+  border: 1px solid rgba(0,0,0,0.04);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+.login-title { font-size: 34px; font-weight: 700; letter-spacing: -0.032em; }
+.brand-name { font-weight: 700; letter-spacing: -0.022em; }
+.bubble {
+  border-radius: 20px;
+  border: none;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.05), 0 4px 14px rgba(0,0,0,0.04);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.is-me .bubble { background: #0088ff; color: #fff; border-bottom-right-radius: 6px; }
+.who-pickle .bubble { background: var(--pickle); color: var(--pickle-ink); border-bottom-left-radius: 6px; }
+.who-muse .bubble { background: var(--muse); color: var(--muse-ink); border-bottom-left-radius: 6px; }
+.send-btn, .key-submit {
+  background: #0088ff;
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0,136,255,0.32), inset 0 1px 0 rgba(255,255,255,0.4);
+}
+button { transition: transform 0.12s ease, opacity 0.12s ease; }
+button:active { transform: scale(0.96); opacity: 0.88; }
+.avatar { border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
 .composer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+@media (prefers-reduced-transparency: reduce) {
+  .topbar, .desk-header, .room-toolbar, .composer, .input-row, .key-input, .ghost-btn, .icon-only, .toast {
+    background: rgba(252, 252, 254, 0.94);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
