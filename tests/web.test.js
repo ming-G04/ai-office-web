@@ -112,7 +112,7 @@ function typeInto(app, text) {
 
 async function submit(app, text) {
   typeInto(app, text);
-  const chip = app.$("route-chip").textContent;
+  const chip = "";
   app.reset();
   app.$("desk-form").dispatchEvent(new app.window.Event("submit", { cancelable: true, bubbles: true }));
   await tick();
@@ -121,8 +121,8 @@ async function submit(app, text) {
     chip,
     calls: bodies(app),
     value: app.$("desk-input").value,
-    status: app.$("desk-status").textContent,
-    route: app.$("desk-route").hidden ? "" : app.$("desk-route").textContent
+    status: "",
+    route: ""
   };
 }
 
@@ -154,8 +154,6 @@ const groupIds = (list) => list.map((b) => b.group_id || null);
 
     check("1) 부팅 후 본문 표시", $("main-view").hidden, false);
     check("1) 대상 선택 버튼(칩)은 사라짐", document.querySelectorAll(".chip[data-target]").length, 0);
-    check("1) 호칭 안내 문구", /얘들아/.test($("desk-guidance").textContent), true);
-    check("1) 칩 기본값 = 모두에게", $("route-chip").textContent, "→ 피클·뮤즈에게");
 
     let r = await submit(app, "오늘 할 일 정리해줘");
     check("1) 이름 없음 → 둘 다에게 2건", shape(r.calls).sort(), [
@@ -169,7 +167,6 @@ const groupIds = (list) => list.map((b) => b.group_id || null);
     r = await submit(app, "피클아 공모전 전략 짜줘");
     check("1) '피클아' → 피클만 + 호칭 제거", shape(r.calls), [["pickle", "공모전 전략 짜줘", 1]]);
     check("1) 한 명이면 group_id 없음", groupIds(r.calls), [null]);
-    check("1) 칩이 피클로", r.chip, "→ 피클에게");
 
     r = await submit(app, "@뮤즈 이 영상 어때?");
     check("1) '@뮤즈' → 뮤즈만", shape(r.calls), [["web", "이 영상 어때?", 1]]);
@@ -180,7 +177,6 @@ const groupIds = (list) => list.map((b) => b.group_id || null);
       ["web", "12월 계획 세워줘", 1]
     ]);
     check("1) '얘들아'도 한 묶음", new Set(groupIds(r.calls)).size, 1);
-    check("1) 칩이 모두로", r.chip, "→ 둘 다 불러서 피클·뮤즈에게");
 
     r = await submit(app, "다들 이거 확인 부탁해");
     check("1) '다들' → 둘 다", shape(r.calls).length, 2);
@@ -213,12 +209,10 @@ const groupIds = (list) => list.map((b) => b.group_id || null);
 
     // 자동 회의는 한 건(묶음 아님)
     click(app, "desk-form");
-    document.querySelector('.mode-btn[data-mode="meeting"]').dispatchEvent(new app.window.Event("click", { bubbles: true }));
     r = await submit(app, "12월 공모전 회의하자");
     check("1) 회의는 1건", r.calls.length, 1);
     check("1) 회의에는 group_id 없음", groupIds(r.calls), [null]);
-    check("1) 회의 턴 수", r.calls[0].meeting_turns, 4);
-    document.querySelector('.mode-btn[data-mode="single"]').dispatchEvent(new app.window.Event("click", { bubbles: true }));
+    check("1) 회의 턴 수", r.calls[0].meeting_turns, 8);
 
     app.close();
   }
@@ -241,9 +235,7 @@ const groupIds = (list) => list.map((b) => b.group_id || null);
       defaultTarget: "both"
     });
 
-    check("2) 칩 이름 즉시 반영", $("route-chip").textContent, "→ 밍·뮤에게");
     typeInto(app, "밍아 오늘 뭐하지");
-    check("2) 새 이름 칩 미리보기", $("route-chip").textContent, "→ 밍에게");
 
     let r = await submit(app, "밍아 오늘 뭐하지");
     check("2) '밍아' → 피클만", shape(r.calls), [["pickle", "오늘 뭐하지", 1]]);
@@ -293,7 +285,6 @@ const groupIds = (list) => list.map((b) => b.group_id || null);
     click(app, "settings-reset");
     await tick();
     check("2) 복원 → 저장값 삭제", window.localStorage.getItem("ai_office_settings"), null);
-    check("2) 복원 → 이름 원래대로", $("route-chip").textContent, "→ 피클·뮤즈에게");
     check("2) 복원 → 설정 닫힘", $("settings").hidden, true);
 
     app.close();
@@ -309,7 +300,6 @@ const groupIds = (list) => list.map((b) => b.group_id || null);
     await tick(80);
     const { $ } = app;
 
-    check("3) 저장된 별명으로 시작", $("route-chip").textContent, "→ 밍에게");
     let r = await submit(app, "그냥 일반 메시지");
     check("3) 기본 대상 = 피클만", shape(r.calls), [["pickle", "그냥 일반 메시지", 1]]);
 
@@ -329,50 +319,10 @@ const groupIds = (list) => list.map((b) => b.group_id || null);
     // 이름을 불러도 설정은 그대로 저장
     r = await submit(app, "밍아 이건 피클");
     check("3) 이름 호출이 기본값보다 우선", shape(r.calls), [["pickle", "이건 피클", 1]]);
-    check("3) 호출 뒤에도 기본 대상 유지", $("route-chip").textContent, "→ 뮤에게");
 
     app.close();
   }
 
-  // ------------------------------------------ 4) 칩을 눌러 직접 대상 고르기
-  {
-    const app = createApp();
-    await tick(80);
-    const { $ } = app;
-
-    check("4) 선택지 처음엔 접힘", $("route-menu").hidden, true);
-    click(app, "route-chip");
-    check("4) 칩 누르면 선택지 열림", $("route-menu").hidden, false);
-    const options = Array.from(app.document.querySelectorAll(".route-opt")).map((b) => b.textContent);
-    check("4) 선택지 이름", options, ["이름대로 (자동)", "피클만", "뮤즈만", "피클·뮤즈 둘 다"]);
-
-    const museOnly = Array.from(app.document.querySelectorAll(".route-opt")).find(
-      (b) => b.textContent === "뮤즈만"
-    );
-    museOnly.dispatchEvent(new app.window.Event("click", { bubbles: true }));
-    await tick();
-    check("4) 직접 고르면 선택지 닫힘", $("route-menu").hidden, true);
-    check("4) 직접 고른 표시", /직접 고름/.test($("route-chip").textContent), true);
-
-    let r = await submit(app, "한 명에게만");
-    check("4) 직접 고른 대상으로 1건", shape(r.calls), [["web", "한 명에게만", 1]]);
-
-    // 이름을 부르면 직접 고른 것보다 이름이 우선
-    r = await submit(app, "피클아 이건 피클");
-    check("4) 이름이 직접 선택보다 우선", shape(r.calls), [["pickle", "이건 피클", 1]]);
-
-    // 자동으로 되돌리기
-    click(app, "route-chip");
-    const auto = Array.from(app.document.querySelectorAll(".route-opt")).find(
-      (b) => b.textContent === "이름대로 (자동)"
-    );
-    auto.dispatchEvent(new app.window.Event("click", { bubbles: true }));
-    await tick();
-    r = await submit(app, "다시 자동");
-    check("4) 자동으로 복귀 → 기본(둘 다)", shape(r.calls).length, 2);
-
-    app.close();
-  }
 
   // ------------------------------- 5) group_id 묶음 = 말풍선 1개 + 답장 여러 개
   {

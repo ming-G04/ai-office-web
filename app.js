@@ -1342,7 +1342,7 @@
       text = call.rest;
     }
 
-    if (/(회의|아이디어|토론|브레인스토밍)/.test(text)) {
+    if (/(회의\s*(하자|해|열|시작)|아이디어|토론\s*(하자|해)|브레인스토밍)/.test(text)) {
       sendMeeting(text);
       return;
     }
@@ -1663,7 +1663,7 @@
 
     state.token = readStored(KEY_TOKEN);
     state.email = readStored(KEY_EMAIL);
-    state.turns = clampTurns(readStored(KEY_TURNS) || 4);
+    state.turns = 8;
 
     // 저장된 공용 키가 있으면 입력 없이 바로 입장(키가 거부되면 401 처리에서 로그인 화면으로 돌아감)
     var relayKey = savedRelayKey();
