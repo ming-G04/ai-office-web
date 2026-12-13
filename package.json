@@ -1,0 +1,12 @@
+{
+  "name": "ai-office-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 비서실 웹 대시보드 (GitHub Pages)",
+  "scripts": {
+    "test": "node tests/web.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

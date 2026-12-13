@@ -957,3 +957,226 @@ textarea {
     scroll-behavior: auto !important;
   }
 }
+
+/* ------------------------------------------------- 호칭 라우팅 칩 · 묶음 답장 */
+.icon-only {
+  padding: 6px 9px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.route-row {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.route-chip {
+  align-self: flex-start;
+  border: 1px dashed #c9c6bb;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-soft);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.route-chip:hover {
+  border-color: var(--text-faint);
+  color: var(--text);
+}
+
+.route-chip.is-call {
+  border-style: solid;
+  border-color: #b9e8d3;
+  background: #f1fbf5;
+  color: var(--pickle-ink);
+}
+
+.route-chip.is-picked {
+  border-style: solid;
+  border-color: #cdbff0;
+  background: #f7f4ff;
+  color: var(--muse-ink);
+}
+
+.route-chip[disabled] {
+  opacity: 0.75;
+}
+
+.route-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: #fff;
+  box-shadow: var(--shadow-card);
+}
+
+.route-menu[hidden] {
+  display: none;
+}
+
+.route-opt {
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-soft);
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.route-opt.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.route-hint {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 11px;
+  color: var(--text-faint);
+  line-height: 1.4;
+}
+
+/* 한 질문(group_id) 아래에 여러 AI 답장이 이어지는 묶음 */
+.reply-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-left: 14px;
+  padding-left: 10px;
+  border-left: 2px solid rgba(24, 24, 20, 0.07);
+}
+
+.reply-thread .msg-row {
+  margin: 4px 0;
+}
+
+/* --------------------------------------------------------- 설정(이름 바꾸기) */
+.settings {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.settings[hidden] {
+  display: none;
+}
+
+.settings-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 20, 16, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+.settings-card {
+  position: relative;
+  width: min(420px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow-y: auto;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  padding: 22px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-card h2 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.settings-copy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-soft);
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-soft);
+}
+
+.settings-field input,
+.settings-field select {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: #fff;
+}
+
+.settings-field input:focus,
+.settings-field select:focus {
+  outline: 2px solid rgba(17, 24, 39, 0.35);
+  outline-offset: 1px;
+}
+
+.settings-hint {
+  margin: -4px 0 0;
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+
+.settings-error {
+  margin: 0;
+  font-size: 12px;
+  color: #b3261e;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.settings-save {
+  flex: 1 1 auto;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 999px;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .settings-card {
+    padding: 18px 16px 14px;
+  }
+
+  .settings-save {
+    flex: 1 1 100%;
+  }
+}

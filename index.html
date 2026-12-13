@@ -78,6 +78,7 @@
           </div>
           <div class="account">
             <span id="account-email" class="account-email"></span>
+            <button id="settings-open" type="button" class="ghost-btn icon-only" aria-label="이름·기본 대상 설정" title="이름 설정">⚙️</button>
             <button id="logout-btn" type="button" class="ghost-btn">로그아웃</button>
           </div>
         </header>
@@ -111,20 +112,8 @@
           <!-- 탭 1: 비서실 지시 -->
           <section id="tab-desk" class="panel" role="tabpanel" aria-labelledby="tab-btn-desk">
             <div class="desk-header">
-              <div class="target-group" role="group" aria-label="대상 선택">
-                <span class="group-label">대상</span>
-                <button type="button" class="chip is-active" data-target="pickle" aria-pressed="true">
-                  🍼 피클
-                </button>
-                <button type="button" class="chip" data-target="muse" aria-pressed="false">
-                  🪄 메타 뮤즈
-                </button>
-                <button type="button" class="chip" data-target="both" aria-pressed="false">
-                  🍼🪄 둘 다
-                </button>
-              </div>
               <p id="desk-guidance" class="guidance">
-                피클에게 한 번 묻고 답을 받아요(최대 5분). @뮤즈·@둘다처럼 이름을 부르면 그쪽으로 바로 가요.
+                클릭 없이 이름만 부르세요. ‘피클아’·‘@뮤즈’는 그 AI에게, ‘얘들아’·‘다들’은 둘 다에게 가요.
               </p>
             </div>
 
@@ -152,10 +141,24 @@
                   id="desk-input"
                   rows="2"
                   maxlength="4000"
-                  placeholder="피클에게 질문 · 이름을 부르면 그쪽으로 전달돼요 (@뮤즈 / 피클아 / @둘다)"
+                  placeholder="‘피클아 …’ 그 AI에게 · ‘얘들아 …’ 둘 다에게"
                   aria-describedby="desk-guidance"
                 ></textarea>
                 <button type="submit" id="send-btn" class="send-btn">보내기</button>
+              </div>
+
+              <!-- 보내기 전에 누구에게 가는지 보여 주는 칩 (탭하면 직접 바꿀 수 있어요) -->
+              <div class="route-row">
+                <button
+                  id="route-chip"
+                  type="button"
+                  class="route-chip"
+                  aria-expanded="false"
+                  aria-controls="route-menu"
+                >
+                  → 피클·뮤즈에게
+                </button>
+                <div id="route-menu" class="route-menu" role="group" aria-label="보낼 대상 직접 고르기" hidden></div>
               </div>
               <p id="desk-route" class="route-line" hidden></p>
               <p id="desk-status" class="status-line" role="status">로그인했어요.</p>
@@ -182,5 +185,40 @@
     </div>
 
     <div id="toast" class="toast" role="alert" hidden></div>
+
+    <!-- 이름(별명) · 기본 대상 설정 -->
+    <div id="settings" class="settings" hidden>
+      <div id="settings-backdrop" class="settings-backdrop"></div>
+      <form id="settings-form" class="settings-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <h2 id="settings-title">부르는 이름 바꾸기</h2>
+        <p class="settings-copy">
+          여기서 바꾼 이름이 화면 표시와 호칭 인식에 바로 쓰여요.<br />
+          예: 피클 → ‘밍’으로 바꾸면 <b>밍아</b>, <b>@밍</b>으로 부를 수 있어요.
+        </p>
+        <label class="settings-field">
+          <span>🍼 피클 부르는 이름</span>
+          <input id="name-pickle" type="text" maxlength="8" placeholder="피클" autocomplete="off" />
+        </label>
+        <label class="settings-field">
+          <span>🪄 뮤즈 부르는 이름</span>
+          <input id="name-muse" type="text" maxlength="8" placeholder="뮤즈" autocomplete="off" />
+        </label>
+        <label class="settings-field">
+          <span>이름을 부르지 않으면</span>
+          <select id="default-target">
+            <option value="both">둘 다에게</option>
+            <option value="pickle">피클에게만</option>
+            <option value="muse">뮤즈에게만</option>
+          </select>
+        </label>
+        <p id="settings-default-hint" class="settings-hint"></p>
+        <p id="settings-error" class="settings-error" role="status" hidden></p>
+        <div class="settings-actions">
+          <button type="submit" id="settings-save" class="settings-save">저장</button>
+          <button type="button" id="settings-reset" class="ghost-btn">기본값 복원</button>
+          <button type="button" id="settings-close" class="ghost-btn">닫기</button>
+        </div>
+      </form>
+    </div>
   </body>
 </html>
