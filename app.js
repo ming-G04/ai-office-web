@@ -88,7 +88,7 @@
     keyChecking: false,
     tab: "desk",
     mode: "single",
-    turns: 4,
+    turns: 8,
     settings: { names: { pickle: "", muse: "" }, defaultTarget: "both" },
     routeOverride: null,
     items: [],
@@ -1342,7 +1342,7 @@
       text = call.rest;
     }
 
-    if (state.mode === "meeting") {
+    if (/(회의|아이디어|토론|브레인스토밍)/.test(text)) {
       sendMeeting(text);
       return;
     }
@@ -1607,7 +1607,23 @@
       });
     }
 
-    if (el.settingsOpen) el.settingsOpen.addEventListener("click", openSettings);
+    var topMenuBtn = $("top-menu-btn");
+    var topMenu = $("top-menu");
+    if (topMenuBtn && topMenu) {
+      topMenuBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        topMenu.hidden = !topMenu.hidden;
+        topMenuBtn.setAttribute("aria-expanded", topMenu.hidden ? "false" : "true");
+      });
+      document.addEventListener("click", function (event) {
+        if (!topMenu.hidden && !topMenu.contains(event.target)) topMenu.hidden = true;
+      });
+    }
+    var menuRefresh = $("menu-refresh");
+    if (menuRefresh) menuRefresh.addEventListener("click", function () { window.location.reload(); });
+    var menuNewWindow = $("menu-new-window");
+    if (menuNewWindow) menuNewWindow.addEventListener("click", function () { window.open(window.location.href, "_blank"); });
+    if (el.settingsOpen) el.settingsOpen.addEventListener("click", function () { if (topMenu) topMenu.hidden = true; openSettings(); });
     if (el.settingsForm) el.settingsForm.addEventListener("submit", handleSettingsSave);
     if (el.settingsClose) el.settingsClose.addEventListener("click", closeSettings);
     if (el.settingsReset) el.settingsReset.addEventListener("click", handleSettingsReset);
