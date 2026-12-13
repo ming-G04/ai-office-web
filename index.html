@@ -26,6 +26,46 @@
           </p>
           <div id="gsi-button" class="gsi-slot"></div>
           <p id="login-hint" class="login-hint" role="status">Google 계정으로 로그인하세요.</p>
+
+          <!-- 보조 로그인: 앱 안 브라우저에서 Google 로그인이 막힐 때 공용 키로 입장 -->
+          <div class="key-login">
+            <button
+              type="button"
+              id="key-toggle"
+              class="key-toggle"
+              aria-expanded="false"
+              aria-controls="key-form"
+            >
+              <span class="key-toggle-label">🔑 앱 내 브라우저용 · 공용 키로 바로 들어가기</span>
+              <span class="key-toggle-caret" aria-hidden="true">▾</span>
+            </button>
+
+            <form id="key-form" class="key-form" autocomplete="off" hidden>
+              <p class="key-note">
+                뮤즈 앱 같은 인앱 브라우저에서 Google 로그인이 하얀 화면으로 멈추면 이 방법을 쓰세요.
+              </p>
+              <label class="key-label" for="key-input">릴레이 공용 키 (RELAY_SHARED_KEY)</label>
+              <input
+                id="key-input"
+                class="key-input"
+                type="password"
+                name="relay-shared-key"
+                placeholder="금고의 AI Office Relay Shared Key 값"
+                autocomplete="off"
+                autocapitalize="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="go"
+                aria-describedby="key-hint"
+              />
+              <label class="key-remember" for="key-remember">
+                <input id="key-remember" type="checkbox" checked />
+                <span>이 브라우저에 기억 (앱을 다시 열 때 바로 입장)</span>
+              </label>
+              <button type="submit" id="key-submit" class="key-submit">입장</button>
+              <p id="key-hint" class="key-hint" role="status"></p>
+            </form>
+          </div>
         </div>
       </section>
 

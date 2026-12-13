@@ -137,6 +137,145 @@ textarea {
   min-height: 18px;
 }
 
+/* ------------------------------------------- 로그인 보조: 공용 키로 입장 */
+.key-login {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.key-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px dashed #dedbd3;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.6);
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: left;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.key-toggle:hover,
+.key-toggle:focus-visible {
+  border-color: #c4c0b6;
+  background: #fff;
+  color: var(--text);
+  outline: none;
+}
+
+.key-toggle-caret {
+  flex: none;
+  font-size: 10px;
+  color: var(--text-faint);
+  transition: transform 0.15s ease;
+}
+
+.key-toggle[aria-expanded="true"] .key-toggle-caret {
+  transform: rotate(180deg);
+}
+
+.key-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.key-note {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-faint);
+}
+
+.key-label {
+  font-size: 11.5px;
+  color: var(--text-soft);
+}
+
+.key-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px; /* iOS 자동 확대 방지 */
+  letter-spacing: 0.03em;
+}
+
+.key-input::placeholder {
+  color: var(--text-faint);
+  letter-spacing: 0;
+  font-size: 12.5px;
+}
+
+.key-input:focus {
+  outline: none;
+  border-color: #b8b4a8;
+  box-shadow: 0 0 0 3px rgba(17, 24, 39, 0.07);
+}
+
+.key-remember {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-soft);
+}
+
+.key-remember input[type="checkbox"] {
+  flex: none;
+  margin: 2px 0 0;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+}
+
+.key-submit {
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  transition: opacity 0.15s ease;
+}
+
+.key-submit:hover {
+  opacity: 0.9;
+}
+
+.key-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.key-hint {
+  margin: 0;
+  min-height: 16px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-soft);
+}
+
+.key-hint.is-error {
+  color: #b3261e;
+}
+
+.key-hint.is-ok {
+  color: #1b5e3a;
+}
+
 /* ------------------------------------------------------------------- main */
 .main-view {
   flex: 1;

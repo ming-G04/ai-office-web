@@ -1,5 +1,7 @@
 /* AI 비서실 웹 대시보드
  * - Google Identity Services 로그인 게이트 (세션 토큰은 sessionStorage에만 보관)
+ * - 보조 로그인: 인앱 브라우저에서 Google 로그인이 막힐 때 릴레이 공용 키(RELAY_SHARED_KEY)로 입장
+ *   (키는 화면에서 입력받아 X-API-Key로만 보내고, 코드·config.js에는 절대 넣지 않습니다)
  * - 탭 1 비서실 지시: 대상 선택/이름 호출(@피클·@뮤즈·@둘다) → 1회 질문 또는 자동 회의, 25초 폴링, 화면 표시 즉시 ack
  * - 탭 2 에이전트 채팅방: 28초마다 /api/agent-chat/feed 동기화, 말풍선 대화
  * - 비밀값은 config.js에도, 코드에도 두지 않습니다. (서버 키는 릴레이에만)
@@ -11,6 +13,7 @@
   var KEY_TOKEN = "ai_office_token";
   var KEY_EMAIL = "ai_office_email";
   var KEY_TURNS = "ai_office_meeting_turns";
+  var KEY_RELAY_KEY = "ai_office_relay_key";
 
   // ------------------------------------------------------------ 참여자 목록
   // 다른 AI(클로드·제미나이·GPT 등)를 붙일 때는 AGENTS에 한 덩어리만 추가하면
@@ -59,6 +62,9 @@
   var state = {
     token: "",
     email: "",
+    authMode: "",
+    relayKey: "",
+    keyChecking: false,
     tab: "desk",
     target: "pickle",
     mode: "single",
@@ -98,6 +104,40 @@
     } catch (e) {
       /* 사생활 보호 모드 등에서 storage가 막혀도 화면은 계속 동작 */
     }
+  }
+
+  function readLocal(key) {
+    try {
+      return window.localStorage.getItem(key) || "";
+    } catch (e) {
+      return "";
+    }
+  }
+
+  function writeLocal(key, value) {
+    try {
+      if (value) window.localStorage.setItem(key, String(value));
+      else window.localStorage.removeItem(key);
+    } catch (e) {
+      /* 저장이 막힌 브라우저에서는 이번 방문에만 쓰고 넘어감 */
+    }
+  }
+
+  // 공용 키 보관: 체크하면 localStorage(앱을 다시 열어도 유지), 아니면 sessionStorage(탭을 닫으면 삭제)
+  function savedRelayKey() {
+    return readLocal(KEY_RELAY_KEY) || readStored(KEY_RELAY_KEY) || "";
+  }
+
+  function saveRelayKey(key, persist) {
+    clearSavedRelayKey();
+    if (!key) return;
+    if (persist) writeLocal(KEY_RELAY_KEY, key);
+    else writeStored(KEY_RELAY_KEY, key);
+  }
+
+  function clearSavedRelayKey() {
+    writeLocal(KEY_RELAY_KEY, "");
+    writeStored(KEY_RELAY_KEY, "");
   }
 
   // ------------------------------------------------------ 이름 호출 인식
@@ -257,7 +297,12 @@
 
     var headers = { Accept: "application/json" };
     if (options.body) headers["Content-Type"] = "application/json";
-    if (state.token) headers.Authorization = "Bearer " + state.token;
+    if (state.authMode === "key" && state.relayKey) {
+      // 공용 키 입장: 세션 토큰 대신 키를 X-API-Key로 보냅니다(릴레이가 두 방식을 모두 받습니다).
+      headers["X-API-Key"] = state.relayKey;
+    } else if (state.token) {
+      headers.Authorization = "Bearer " + state.token;
+    }
 
     var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = controller
@@ -283,7 +328,11 @@
             })
             .then(function (data) {
               if (res.status === 401) {
-                var unauthorized = new Error("세션이 만료됐어요. 다시 로그인해 주세요.");
+                var unauthorized = new Error(
+                  state.authMode === "key"
+                    ? "공용 키가 거부됐어요. 다시 입력해 주세요."
+                    : "세션이 만료됐어요. 다시 로그인해 주세요."
+                );
                 unauthorized.status = 401;
                 throw unauthorized;
               }
@@ -545,14 +594,18 @@
 
   function handleApiError(err) {
     if (err && err.status === 401) {
-      logout("세션이 만료됐어요. 다시 로그인해 주세요.");
+      if (state.authMode === "key") {
+        logoutKey("공용 키가 거부됐어요. 키를 다시 확인해 주세요.");
+      } else {
+        logout("세션이 만료됐어요. 다시 로그인해 주세요.");
+      }
       return true;
     }
     return false;
   }
 
   function syncFeed(silent) {
-    if (!state.token || state.syncing) return Promise.resolve();
+    if (!state.authMode || state.syncing) return Promise.resolve();
     state.syncing = true;
     return api("/api/agent-chat/feed")
       .then(function (data) {
@@ -596,6 +649,156 @@
     return (err && err.message) || "로그인에 실패했어요.";
   }
 
+  // ------------------------------------------------- 공용 키 보조 로그인
+  // 인앱 브라우저(뮤즈 WebView 등)에서 accounts.google.com이 하얀 화면으로 멈출 때의 우회로.
+  // 키 값은 사용자가 직접 입력하고, 코드에는 절대 들어가지 않습니다.
+  function setKeyHint(text, tone) {
+    if (!el.keyHint) return;
+    el.keyHint.textContent = text || "";
+    if (el.keyHint.classList) {
+      el.keyHint.classList.toggle("is-error", tone === "error");
+      el.keyHint.classList.toggle("is-ok", tone === "ok");
+    }
+  }
+
+  function setKeyFormOpen(open) {
+    if (el.keyForm) el.keyForm.hidden = !open;
+    if (el.keyToggle) el.keyToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (open && el.keyInput) {
+      try {
+        el.keyInput.focus();
+      } catch (e) {
+        /* 일부 인앱 브라우저는 focus를 막아도 그냥 진행 */
+      }
+    }
+  }
+
+  function setKeyBusy(busy) {
+    if (el.keySubmit) {
+      el.keySubmit.disabled = Boolean(busy);
+      el.keySubmit.textContent = busy ? "확인 중…" : "입장";
+    }
+    if (el.keyInput) el.keyInput.disabled = Boolean(busy);
+  }
+
+  /**
+   * 키가 실제로 통하는지 /api/muse-chat/signal로 먼저 확인합니다.
+   * (읽기만 하는 엔드포인트라 메시지를 만들거나 ACK를 바꾸지 않습니다.)
+   */
+  function verifyRelayKey(key) {
+    var base = baseUrl();
+    if (!base) return Promise.reject(new Error("config.js의 RELAY_BASE_URL을 채워 주세요."));
+
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller
+      ? window.setTimeout(function () {
+          controller.abort();
+        }, 16000)
+      : null;
+
+    return fetch(base + "/api/muse-chat/signal", {
+      method: "GET",
+      headers: { Accept: "application/json", "X-API-Key": key },
+      cache: "no-store",
+      signal: controller ? controller.signal : undefined
+    }).then(
+      function (res) {
+        if (timer) window.clearTimeout(timer);
+        return res
+          .json()
+          .catch(function () {
+            return {};
+          })
+          .then(function (data) {
+            if (res.status === 401) {
+              var wrong = new Error(
+                "공용 키가 맞지 않아요. 금고의 RELAY_SHARED_KEY 값을 그대로 붙여넣어 주세요."
+              );
+              wrong.status = 401;
+              throw wrong;
+            }
+            if (!res.ok) {
+              var message =
+                res.status === 429
+                  ? "요청이 너무 잦아요. 1분 뒤에 다시 눌러 주세요."
+                  : (data && data.detail) || "키 확인에 실패했어요 (" + res.status + ")";
+              var err = new Error(message);
+              err.status = res.status;
+              throw err;
+            }
+            return data || {};
+          });
+      },
+      function (err) {
+        if (timer) window.clearTimeout(timer);
+        var message =
+          err && err.name === "AbortError"
+            ? "서버 응답이 없어요. 잠시 뒤 다시 시도해 주세요."
+            : "릴레이 서버에 연결하지 못했어요. 주소와 네트워크를 확인해 주세요.";
+        throw new Error(message);
+      }
+    );
+  }
+
+  function enterWithKey(key, persist) {
+    state.authMode = "key";
+    state.relayKey = key;
+    state.token = "";
+    state.email = "🔑 공용 키";
+    saveRelayKey(key, persist);
+    if (el.keyInput) el.keyInput.value = "";
+    setKeyHint("공용 키로 입장했어요.", "ok");
+    showMain();
+    setStatus("desk", "공용 키로 입장했어요. 지시를 보내면 답을 기다립니다.");
+    startPolling();
+    return syncFeed(false);
+  }
+
+  function logoutKey(message) {
+    logoutLocal();
+    setLoginHint("Google 계정으로 로그인하거나, 아래 공용 키로 들어올 수 있어요.");
+    setKeyFormOpen(true);
+    setKeyHint(message || "", message ? "error" : "");
+    if (message) toast(message);
+  }
+
+  function handleKeySubmit(event) {
+    if (event) event.preventDefault();
+    if (state.keyChecking) return;
+
+    var key = (el.keyInput && el.keyInput.value ? el.keyInput.value : "").trim();
+    var persist = !el.keyRemember || el.keyRemember.checked;
+    if (!key) {
+      setKeyHint("공용 키를 입력해 주세요.", "error");
+      if (el.keyInput) el.keyInput.focus();
+      return;
+    }
+
+    state.keyChecking = true;
+    setKeyBusy(true);
+    setKeyHint("키를 확인하는 중…");
+
+    verifyRelayKey(key)
+      .then(function () {
+        return enterWithKey(key, persist);
+      })
+      .catch(function (err) {
+        setKeyHint((err && err.message) || "입장에 실패했어요.", "error");
+        if (el.keyInput) {
+          el.keyInput.value = "";
+          try {
+            el.keyInput.focus();
+          } catch (e) {
+            /* 무시 */
+          }
+        }
+      })
+      .then(function () {
+        state.keyChecking = false;
+        setKeyBusy(false);
+      });
+  }
+
   function showLogin() {
     if (el.loginView) el.loginView.hidden = false;
     if (el.mainView) el.mainView.hidden = true;
@@ -609,11 +812,15 @@
 
   function logoutLocal() {
     state.token = "";
+    state.authMode = "";
+    state.relayKey = "";
     state.items = [];
     state.ackedLocal = {};
     state.lastSyncAt = null;
     writeStored(KEY_TOKEN, "");
     writeStored(KEY_EMAIL, "");
+    clearSavedRelayKey();
+    if (el.accountEmail) el.accountEmail.textContent = "";
     stopPolling();
     showLogin();
     try {
@@ -625,11 +832,14 @@
 
   function logout(message) {
     logoutLocal();
+    setKeyHint("");
     setLoginHint("Google 계정으로 로그인하세요.");
     if (message) toast(message);
   }
 
   function streamTokenIssued(data) {
+    state.authMode = "google";
+    state.relayKey = "";
     state.token = data.token || data.session_token || "";
     state.email = data.email || "";
     writeStored(KEY_TOKEN, state.token);
@@ -661,7 +871,11 @@
       setLoginHint("config.js에 " + issues.join(", ") + " 값을 채운 뒤 다시 열어 주세요.");
       return;
     }
-    if (!(window.google && window.google.accounts && window.google.accounts.id)) return;
+    if (!(window.google && window.google.accounts && window.google.accounts.id)) {
+      setLoginHint("Google 로그인을 불러오지 못했어요. 앱 안 브라우저라면 아래 공용 키로 들어가 주세요.");
+      setKeyFormOpen(true);
+      return;
+    }
     window.google.accounts.id.initialize({
       client_id: CFG.GOOGLE_CLIENT_ID,
       callback: handleCredential,
@@ -694,7 +908,8 @@
     script.defer = true;
     script.onload = initGoogle;
     script.onerror = function () {
-      setLoginHint("Google 로그인 스크립트를 불러오지 못했어요. 네트워크를 확인해 주세요.");
+      setLoginHint("Google 로그인 스크립트를 불러오지 못했어요. 앱 안 브라우저라면 아래 공용 키로 들어가 주세요.");
+      setKeyFormOpen(true);
     };
     document.head.appendChild(script);
   }
@@ -756,7 +971,7 @@
     if (el.deskPanel) el.deskPanel.hidden = state.tab !== "desk";
     if (el.roomPanel) el.roomPanel.hidden = state.tab !== "room";
     startPolling();
-    if (state.token) syncFeed(true);
+    if (state.authMode) syncFeed(true);
   }
 
   function setTidy(tidy) {
@@ -950,6 +1165,12 @@
     el.mainView = $("main-view");
     el.loginHint = $("login-hint");
     el.gsiButton = $("gsi-button");
+    el.keyToggle = $("key-toggle");
+    el.keyForm = $("key-form");
+    el.keyInput = $("key-input");
+    el.keyRemember = $("key-remember");
+    el.keySubmit = $("key-submit");
+    el.keyHint = $("key-hint");
     el.accountEmail = $("account-email");
     el.logoutBtn = $("logout-btn");
     el.deskPanel = $("tab-desk");
@@ -1003,6 +1224,15 @@
         previewRoute(el.deskInput.value);
       });
     }
+    if (el.keyToggle) {
+      el.keyToggle.addEventListener("click", function () {
+        var open = el.keyForm ? el.keyForm.hidden : true;
+        setKeyFormOpen(open);
+        if (!open) setKeyHint("");
+      });
+    }
+    if (el.keyForm) el.keyForm.addEventListener("submit", handleKeySubmit);
+
     if (el.logoutBtn) el.logoutBtn.addEventListener("click", function () {
       logout("로그아웃했어요.");
     });
@@ -1014,7 +1244,7 @@
     });
 
     document.addEventListener("visibilitychange", function () {
-      if (!document.hidden && state.token) syncFeed(true);
+      if (!document.hidden && state.authMode) syncFeed(true);
     });
   }
 
@@ -1025,16 +1255,33 @@
     state.token = readStored(KEY_TOKEN);
     state.email = readStored(KEY_EMAIL);
     state.turns = clampTurns(readStored(KEY_TURNS) || 4);
+
+    // 저장된 공용 키가 있으면 입력 없이 바로 입장(키가 거부되면 401 처리에서 로그인 화면으로 돌아감)
+    var relayKey = savedRelayKey();
+    if (relayKey) {
+      state.authMode = "key";
+      state.relayKey = relayKey;
+      state.token = "";
+      state.email = "🔑 공용 키";
+    } else if (state.token) {
+      state.authMode = "google";
+    }
+
     applyTarget("pickle");
     applyMode();
     setTidy(false);
 
-    if (state.token) {
+    if (state.authMode) {
       showMain();
       syncFeed(false);
       startPolling();
     } else {
       showLogin();
+    }
+
+    // 앱 안 브라우저에서 바로 키 입력칸을 열고 싶을 때: #key 또는 ?key=1
+    if (!state.authMode && /(^#key)|([?#&]key=1)/.test(window.location.hash + window.location.search)) {
+      setKeyFormOpen(true);
     }
 
     var issues = configIssues();
