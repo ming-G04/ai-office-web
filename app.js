@@ -1,6 +1,6 @@
 /* AI 비서실 웹 대시보드
  * - Google Identity Services 로그인 게이트 (세션 토큰은 sessionStorage에만 보관)
- * - 탭 1 비서실 지시: 대상 선택 → 1회 질문 또는 자동 회의, 25초 폴링, 화면 표시 즉시 ack
+ * - 탭 1 비서실 지시: 대상 선택/이름 호출(@피클·@뮤즈·@둘다) → 1회 질문 또는 자동 회의, 25초 폴링, 화면 표시 즉시 ack
  * - 탭 2 에이전트 채팅방: 28초마다 /api/agent-chat/feed 동기화, 말풍선 대화
  * - 비밀값은 config.js에도, 코드에도 두지 않습니다. (서버 키는 릴레이에만)
  */
@@ -12,11 +12,49 @@
   var KEY_EMAIL = "ai_office_email";
   var KEY_TURNS = "ai_office_meeting_turns";
 
-  var WHO = {
-    me: { name: "나", avatar: "🙂" },
-    pickle: { name: "피클 AI", avatar: "🍼" },
-    muse: { name: "메타 뮤즈", avatar: "🪄" }
+  // ------------------------------------------------------------ 참여자 목록
+  // 다른 AI(클로드·제미나이·GPT 등)를 붙일 때는 AGENTS에 한 덩어리만 추가하면
+  // 이름 인식·상단 버튼·전송까지 같이 따라옵니다.
+  //   key     : 화면·상태에서 쓰는 이름 (state.target 값, HTML의 data-target과 같아야 함)
+  //   source  : 릴레이 POST /api/muse-chat/send 의 source
+  //             "pickle" = 피클 5분 확인이 가져감 / "web" = 뮤즈 60초 폴링이 가져감
+  //   aliases : 부르는 이름들. 긴 것부터 먼저 맞춰 봅니다(예: "메타 뮤즈" > "뮤즈").
+  var AGENTS = [
+    {
+      key: "pickle",
+      name: "피클 AI",
+      short: "피클",
+      avatar: "🍼",
+      source: "pickle",
+      aliases: ["피클 ai", "피클ai", "피클", "pickle"]
+    },
+    {
+      key: "muse",
+      name: "메타 뮤즈",
+      short: "메타 뮤즈",
+      avatar: "🪄",
+      source: "web",
+      aliases: ["메타 뮤즈", "메타뮤즈", "뮤즈", "muse"]
+    }
+  ];
+
+  // 여러 AI를 한꺼번에 부르는 말 (1회 질문 모드에서 각각 1건씩 전송)
+  var GROUP_CALL = {
+    key: "both",
+    short: "피클과 메타 뮤즈",
+    avatar: "🍼🪄",
+    aliases: ["둘 다", "둘다", "모두", "전체", "both", "all"]
   };
+
+  var AGENT_BY_KEY = {};
+  AGENTS.forEach(function (agent) {
+    AGENT_BY_KEY[agent.key] = agent;
+  });
+
+  var WHO = { me: { name: "나", avatar: "🙂" } };
+  AGENTS.forEach(function (agent) {
+    WHO[agent.key] = { name: agent.name, avatar: agent.avatar };
+  });
 
   var state = {
     token: "",
@@ -36,6 +74,9 @@
 
   var el = {};
   var HEADER_RE = /^\[자동\s*회의\s*(\d+)\s*\/\s*(\d+)\]\s*([\s\S]*)$/;
+
+  // 이름 뒤에 붙는 호격·조사 (피클아 / 뮤즈야 / 뮤즈님 / 둘다에게 …)
+  var CALL_PARTICLES = ["에게도", "한테도", "에게는", "한테는", "님아", "에게", "한테", "님", "씨", "아", "야"];
 
   // ---------------------------------------------------------------- helpers
   function $(id) {
@@ -57,6 +98,112 @@
     } catch (e) {
       /* 사생활 보호 모드 등에서 storage가 막혀도 화면은 계속 동작 */
     }
+  }
+
+  // ------------------------------------------------------ 이름 호출 인식
+  function escapeRe(text) {
+    return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  var ALIAS_TARGET = {};
+  var CALL_ENTRIES = (function () {
+    var list = [];
+    AGENTS.forEach(function (agent) {
+      agent.aliases.forEach(function (alias) {
+        list.push({ target: agent.key, alias: alias });
+      });
+    });
+    GROUP_CALL.aliases.forEach(function (alias) {
+      list.push({ target: GROUP_CALL.key, alias: alias });
+    });
+    list.sort(function (a, b) {
+      return b.alias.length - a.alias.length;
+    });
+    list.forEach(function (entry) {
+      ALIAS_TARGET[entry.alias.toLowerCase()] = entry.target;
+    });
+    return list;
+  })();
+
+  var CALL_RE = new RegExp(
+    "(^|[^\\w가-힣])@?(" +
+      CALL_ENTRIES.map(function (entry) {
+        return escapeRe(entry.alias);
+      }).join("|") +
+      ")((?:" +
+      CALL_PARTICLES.map(escapeRe).join("|") +
+      ")?)" +
+      "(?=$|[\\s,.;:!?~)\\]\"'…，。：；！？～》」』-])",
+    "gi"
+  );
+
+  function targetsOf(target) {
+    if (target === GROUP_CALL.key) return ["pickle", "muse"];
+    return [AGENT_BY_KEY[target] ? target : "pickle"];
+  }
+
+  function labelOf(target) {
+    if (target === GROUP_CALL.key) return GROUP_CALL.short;
+    var agent = AGENT_BY_KEY[target];
+    return agent ? agent.short : "선택한 대상";
+  }
+
+  function labelsOf(keys) {
+    if (!keys.length) return "";
+    var names = keys.map(labelOf);
+    if (names.length === 1) return names[0];
+    var prev = names[names.length - 2];
+    var code = prev.charAt(prev.length - 1).charCodeAt(0);
+    var batchim = code >= 0xac00 && code <= 0xd7a3 && (code - 0xac00) % 28 !== 0;
+    return names.slice(0, -1).join(", ") + (batchim ? "과 " : "와 ") + names[names.length - 1];
+  }
+
+  function avatarOf(target) {
+    if (target === GROUP_CALL.key) return GROUP_CALL.avatar;
+    var agent = AGENT_BY_KEY[target];
+    return agent ? agent.avatar : "💬";
+  }
+
+  /**
+   * 입력문에서 부른 이름을 찾습니다.
+   * - 맨 앞에서 부른 이름은 그대로 인식: "@뮤즈 …", "피클아 …", "둘다 …"
+   * - 문장 중간은 @를 붙였거나 호격(아/야/님)을 붙인 경우만 인식해
+   *   "뮤즈에서 만든 영상" 같은 말을 잘못 알아듣지 않게 합니다.
+   * - "모두"·"둘다" 같은 묶음 호칭은 문장 맨 앞에서만 인식합니다.
+   * @returns {{target:string, targets:string[], token:string, rest:string, leading:boolean}|null}
+   */
+  function detectCall(raw) {
+    var text = String(raw || "").replace(/^\s+/, "");
+    if (!text) return null;
+    CALL_RE.lastIndex = 0;
+    var match;
+    while ((match = CALL_RE.exec(text))) {
+      var start = match.index + (match[1] ? match[1].length : 0);
+      var tokenEnd = match.index + match[0].length;
+      CALL_RE.lastIndex = tokenEnd;
+
+      var target = ALIAS_TARGET[String(match[2] || "").toLowerCase()];
+      if (!target) continue;
+
+      var leading = start === 0;
+      var hasAt = text.charAt(start) === "@";
+      var hasParticle = Boolean(match[3]);
+      if (!leading) {
+        if (!hasAt && !hasParticle) continue;
+        if (start > 0 && !/\s/.test(text.charAt(start - 1))) continue;
+        if (target === GROUP_CALL.key) continue;
+      }
+
+      var rest = text.slice(tokenEnd).replace(/^[\s,.;:!?~…，。：；！？～\-、]+/, "");
+      return {
+        target: target,
+        targets: targetsOf(target),
+        token: text.slice(start, tokenEnd),
+        rest: rest,
+        leading: leading
+      };
+    }
+    return null;
   }
 
   function clampTurns(value) {
@@ -569,23 +716,28 @@
       pill.setAttribute("aria-pressed", isActive ? "true" : "false");
     });
 
-    var targetName = state.target === "pickle" ? "피클" : "메타 뮤즈";
+    var targetName =
+      state.target === "muse" ? "메타 뮤즈" : state.target === GROUP_CALL.key ? "피클·메타 뮤즈" : "피클";
     if (el.deskInput) {
       el.deskInput.placeholder = meeting
         ? "회의로 이어갈 주제를 적어주세요 (예: 12월 공모전 전략)"
-        : targetName + "에게 한 번만 질문할 내용을 적어주세요";
+        : targetName + "에게 질문 · 이름을 부르면 그쪽으로 전달돼요 (@뮤즈 / 피클아 / @둘다)";
     }
     if (el.deskGuidance) {
       el.deskGuidance.textContent = meeting
-        ? "🤝 " + state.turns + "턴 동안 메타 뮤즈 ↔ 피클 AI가 번갈아 답해요. 마지막 답이 오면 회의가 끝나요."
+        ? "🤝 " +
+          state.turns +
+          "턴 동안 메타 뮤즈 ↔ 피클 AI가 번갈아 답해요. 마지막 답이 오면 회의가 끝나요."
+        : state.target === GROUP_CALL.key
+        ? "피클과 메타 뮤즈에게 각각 한 번씩 보내요. 피클은 최대 5분, 뮤즈는 최대 1분 안에 답해요."
         : state.target === "pickle"
-        ? "피클에게 한 번 묻고 답을 받아요. 답은 최대 5분 안에 도착해요."
-        : "메타 뮤즈에게 한 번 묻고 답을 받아요. 답은 최대 1분 안에 도착해요.";
+        ? "피클에게 한 번 묻고 답을 받아요(최대 5분). @뮤즈·@둘다처럼 이름을 부르면 그쪽으로 바로 가요."
+        : "메타 뮤즈에게 한 번 묻고 답을 받아요(최대 1분). 피클아·@둘다처럼 이름을 부르면 그쪽으로 바로 가요.";
     }
   }
 
   function applyTarget(target) {
-    state.target = target === "muse" ? "muse" : "pickle";
+    state.target = target === "muse" || target === GROUP_CALL.key ? target : "pickle";
     Array.prototype.forEach.call(document.querySelectorAll(".chip[data-target]"), function (btn) {
       var isActive = btn.getAttribute("data-target") === state.target;
       btn.classList.toggle("is-active", isActive);
@@ -615,38 +767,138 @@
   }
 
   // ------------------------------------------------------------------- send
-  function sendDesk(event) {
-    if (event) event.preventDefault();
-    if (state.sending) return;
-    var text = (el.deskInput && el.deskInput.value ? el.deskInput.value : "").trim();
-    if (!text) {
-      setStatus("desk", "보낼 내용을 먼저 적어주세요.");
-      if (el.deskInput) el.deskInput.focus();
-      return;
-    }
+  function setSendingUi(busy) {
+    state.sending = busy;
+    if (!el.sendBtn) return;
+    el.sendBtn.disabled = busy;
+    el.sendBtn.textContent = busy ? "보내는 중" : "보내기";
+  }
 
-    var meeting = state.mode === "meeting";
+  // 입력하면서 부른 이름을 미리 체크 표시 (실제 전송은 보내기 때)
+  function previewRoute(raw) {
+    var call = detectCall(raw);
+    Array.prototype.forEach.call(document.querySelectorAll(".chip[data-target]"), function (btn) {
+      var key = btn.getAttribute("data-target");
+      var on = false;
+      if (call) {
+        on = key === GROUP_CALL.key ? call.target === GROUP_CALL.key : call.targets.indexOf(key) >= 0;
+      }
+      btn.classList.toggle("is-preview", on);
+    });
+  }
+
+  function clearRoutePreview() {
+    Array.prototype.forEach.call(document.querySelectorAll(".chip.is-preview"), function (btn) {
+      btn.classList.remove("is-preview");
+    });
+  }
+
+  // 누구에게 보냈는지 입력창 아래에 남겨 둡니다. (상태 줄은 폴링이 덮어써서)
+  function showRoute(targets) {
+    if (!el.deskRoute) return;
+    var icons = targets
+      .map(function (key) {
+        return avatarOf(key);
+      })
+      .join(" ");
+    el.deskRoute.textContent = icons + " " + labelsOf(targets) + "에게 전달했어요";
+    el.deskRoute.hidden = false;
+  }
+
+  // 1회 질문: 고른 대상(또는 부른 이름)에게 각각 1건씩
+  function sendSingle(text, targets, call) {
+    var label = labelsOf(targets);
+    setSendingUi(true);
+    setStatus("desk", label + "에게 전달하는 중…");
+
+    var jobs = targets.map(function (key) {
+      var agent = AGENT_BY_KEY[key];
+      return api("/api/muse-chat/send", {
+        method: "POST",
+        body: { message: text, source: (agent && agent.source) || "web", meeting_turns: 1 }
+      }).then(
+        function () {
+          return { key: key, ok: true };
+        },
+        function (err) {
+          return { key: key, ok: false, error: err };
+        }
+      );
+    });
+
+    Promise.all(jobs)
+      .then(function (results) {
+        var okKeys = [];
+        var failed = [];
+        results.forEach(function (result) {
+          if (result.ok) okKeys.push(result.key);
+          else failed.push(result);
+        });
+
+        if (okKeys.length) {
+          if (el.deskInput) el.deskInput.value = "";
+          clearRoutePreview();
+        }
+
+        if (!failed.length) {
+          showRoute(okKeys);
+          setStatus(
+            "desk",
+            okKeys.length > 1
+              ? labelsOf(okKeys) + "에게 각각 전달했어요. 두 답변을 기다려요."
+              : labelsOf(okKeys) + "에게 전달했어요. 다음 답변을 기다려요."
+          );
+          if (call) toast(avatarOf(call.target) + " " + labelsOf(okKeys) + "에게 보냈어요");
+          return syncFeed(true);
+        }
+
+        var firstError = failed[0].error;
+        if (!okKeys.length && handleApiError(firstError)) return undefined;
+        if (okKeys.length) {
+          showRoute(okKeys);
+          setStatus(
+            "desk",
+            labelsOf(okKeys) +
+              "에는 전달했지만 " +
+              labelsOf(
+                failed.map(function (r) {
+                  return r.key;
+                })
+              ) +
+              "에는 실패했어요: " +
+              firstError.message
+          );
+        } else {
+          setStatus("desk", firstError.message);
+        }
+        return undefined;
+      })
+      .catch(function (err) {
+        if (!handleApiError(err)) setStatus("desk", err.message);
+      })
+      .then(function () {
+        setSendingUi(false);
+      });
+  }
+
+  // 자동 회의: 기존과 같은 규격(서버가 source를 agent-room으로 잡고 교대 진행)
+  function sendMeeting(text) {
     var payload = {
       message: text,
       source: state.target === "pickle" ? "pickle" : "web",
-      meeting_turns: meeting ? state.turns : 1
+      meeting_turns: state.turns
     };
 
-    state.sending = true;
-    if (el.sendBtn) {
-      el.sendBtn.disabled = true;
-      el.sendBtn.textContent = "보내는 중";
-    }
+    setSendingUi(true);
     setStatus("desk", "전달하는 중…");
 
     api("/api/muse-chat/send", { method: "POST", body: payload })
       .then(function () {
         if (el.deskInput) el.deskInput.value = "";
+        clearRoutePreview();
         setStatus(
           "desk",
-          meeting
-            ? state.turns + "턴 회의를 시작했어요. 다음 답변을 기다려요."
-            : "전달했어요. 다음 답변을 기다려요."
+          state.turns + "턴 회의를 시작했어요 (피클 ↔ 메타 뮤즈). 다음 답변을 기다려요."
         );
         return syncFeed(true);
       })
@@ -655,12 +907,41 @@
         setStatus("desk", err.message);
       })
       .then(function () {
-        state.sending = false;
-        if (el.sendBtn) {
-          el.sendBtn.disabled = false;
-          el.sendBtn.textContent = "보내기";
-        }
+        setSendingUi(false);
       });
+  }
+
+  function sendDesk(event) {
+    if (event) event.preventDefault();
+    if (state.sending) return;
+    var raw = (el.deskInput && el.deskInput.value ? el.deskInput.value : "").trim();
+    if (!raw) {
+      setStatus("desk", "보낼 내용을 먼저 적어주세요.");
+      if (el.deskInput) el.deskInput.focus();
+      return;
+    }
+
+    var call = detectCall(raw);
+    var text = raw;
+    if (call && call.leading) {
+      // 앞에서 부른 이름은 메시지에서 빼고 보냅니다. ("피클아 …" → "…")
+      text = call.rest;
+      if (!text) {
+        setStatus("desk", "부른 이름 뒤에 보낼 내용을 함께 적어 주세요.");
+        if (el.deskInput) el.deskInput.focus();
+        return;
+      }
+    }
+
+    if (call) applyTarget(call.target);
+
+    if (state.mode === "meeting") {
+      sendMeeting(text);
+      return;
+    }
+
+    var targets = call ? call.targets.slice() : targetsOf(state.target);
+    sendSingle(text, targets, call);
   }
 
   // -------------------------------------------------------------- bootstrap
@@ -678,6 +959,7 @@
     el.deskForm = $("desk-form");
     el.deskInput = $("desk-input");
     el.deskGuidance = $("desk-guidance");
+    el.deskRoute = $("desk-route");
     el.deskStatus = $("desk-status");
     el.roomStatus = $("room-status");
     el.turnsRow = $("turns-row");
@@ -716,6 +998,11 @@
     });
 
     if (el.deskForm) el.deskForm.addEventListener("submit", sendDesk);
+    if (el.deskInput) {
+      el.deskInput.addEventListener("input", function () {
+        previewRoute(el.deskInput.value);
+      });
+    }
     if (el.logoutBtn) el.logoutBtn.addEventListener("click", function () {
       logout("로그아웃했어요.");
     });

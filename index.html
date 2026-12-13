@@ -79,9 +79,12 @@
                 <button type="button" class="chip" data-target="muse" aria-pressed="false">
                   🪄 메타 뮤즈
                 </button>
+                <button type="button" class="chip" data-target="both" aria-pressed="false">
+                  🍼🪄 둘 다
+                </button>
               </div>
               <p id="desk-guidance" class="guidance">
-                피클에게 한 번 묻고 답을 받아요. 답은 최대 5분 안에 도착해요.
+                피클에게 한 번 묻고 답을 받아요(최대 5분). @뮤즈·@둘다처럼 이름을 부르면 그쪽으로 바로 가요.
               </p>
             </div>
 
@@ -109,10 +112,12 @@
                   id="desk-input"
                   rows="2"
                   maxlength="4000"
-                  placeholder="피클에게 한 번만 질문할 내용을 적어주세요"
+                  placeholder="피클에게 질문 · 이름을 부르면 그쪽으로 전달돼요 (@뮤즈 / 피클아 / @둘다)"
+                  aria-describedby="desk-guidance"
                 ></textarea>
                 <button type="submit" id="send-btn" class="send-btn">보내기</button>
               </div>
+              <p id="desk-route" class="route-line" hidden></p>
               <p id="desk-status" class="status-line" role="status">로그인했어요.</p>
             </form>
           </section>

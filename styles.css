@@ -301,6 +301,14 @@ textarea {
   color: #fff;
 }
 
+/* 입력창에 이름을 부르면 전송될 대상 버튼에 미리 점선 표시 */
+.chip.is-preview:not(.is-active) {
+  border-color: var(--accent);
+  border-style: dashed;
+  background: #fffdf4;
+  color: var(--text);
+}
+
 .guidance {
   margin: 0;
   font-size: 12px;
@@ -641,6 +649,19 @@ textarea {
   color: var(--text-faint);
   padding: 0 2px;
   min-height: 16px;
+}
+
+/* 마지막으로 누구에게 보냈는지 남기는 줄 */
+.route-line {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--text-soft);
+  padding: 0 2px;
+}
+
+.route-line::before {
+  content: "↳ ";
+  color: var(--text-faint);
 }
 
 /* ------------------------------------------------------------------- room */
