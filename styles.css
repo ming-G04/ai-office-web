@@ -1306,3 +1306,21 @@ button:active { transform: scale(0.96); opacity: 0.88; }
 
 /* 굴절 활성 시 틴트 낮춤 (refraction.js가 .is-refracting 부여) */
 .topbar.is-refracting, .input-row.is-refracting { background: rgba(252, 252, 254, 0.45); }
+
+/* 떠 있는 유리 바: 채팅이 유리 아래로 지나가야 굴절이 보인다 */
+.panel { background: transparent; border: none; box-shadow: none; }
+.topbar {
+  margin: 12px 0 4px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.65);
+  box-shadow: var(--glass-rim), 0 12px 32px rgba(70,85,120,0.14);
+}
+.composer {
+  margin: 8px 0 calc(4px + env(safe-area-inset-bottom));
+  padding: 12px 14px;
+  border-radius: 32px;
+  border: 1px solid rgba(255,255,255,0.65);
+  box-shadow: var(--glass-rim), 0 16px 40px rgba(70,85,120,0.16);
+}
+.chat-log { padding: 16px 4px; }
